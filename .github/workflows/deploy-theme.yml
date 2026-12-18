@@ -9,10 +9,25 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-22.04
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v3
-      - name: Deploy Ghost Theme
-        uses: TryGhost/action-deploy-theme@v1
+      - uses: actions/checkout@v7.0.1
         with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Build Theme Archive
+        run: |
+          npm ci
+          npm run zip
+      - name: Validate Theme for Ghost 6
+        run: npm exec --yes --package=gscan@6.8.0 -- gscan --zip --v6 ghost-powerline-theme.zip
+      - name: Deploy Ghost Theme
+        uses: TryGhost/action-deploy-theme@v2.0.0
+        with:
+          file: ghost-powerline-theme.zip
           api-url: ${{ secrets.GHOST_ADMIN_API_URL }}
           api-key: ${{ secrets.GHOST_ADMIN_API_KEY }}
